@@ -91,5 +91,6 @@ supabase/
   migrations/           -- SQL schema migrations
   functions/
     trigger-pipeline/   -- Edge Function: receives CMS webhook, enqueues a job
+    content-engine/     -- Edge Function: LLM storyboard generation (stage 1)
 .env.example             -- required environment/secret names
 ```
