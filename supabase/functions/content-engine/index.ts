@@ -95,10 +95,9 @@ Deno.serve(async (req) => {
     );
   }
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, supabaseKey);
 
   await supabase
     .from("content_jobs")
@@ -116,6 +115,19 @@ Deno.serve(async (req) => {
       .single();
 
     if (error) throw error;
+
+    // Hand off to the media engine (stage 2) without blocking the response.
+    const handoff = fetch(`${supabaseUrl}/functions/v1/media-engine`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      body: JSON.stringify({ job_id }),
+    }).catch((err) => console.error("media-engine handoff failed:", err));
+
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil(handoff);
 
     return new Response(JSON.stringify({ job: data }), {
       status: 200,

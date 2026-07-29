@@ -92,5 +92,6 @@ supabase/
   functions/
     trigger-pipeline/   -- Edge Function: receives CMS webhook, enqueues a job
     content-engine/     -- Edge Function: LLM storyboard generation (stage 1)
+    media-engine/       -- Edge Function: images, TTS narration, subtitles (stage 2)
 .env.example             -- required environment/secret names
 ```
