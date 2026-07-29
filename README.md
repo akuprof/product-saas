@@ -1,200 +1,95 @@
-# Google Sheets Product Listing Website
+# Trichy Insight AI Engine
 
-A dynamic product catalog website that pulls data from Google Sheets and displays it as a beautiful, responsive product listing with customizable subdomain support.
+Autonomous, multi-channel media automation platform that transforms raw news
+articles from a CMS into publish-ready social media assets — Instagram/Facebook
+Carousels, vertical video Reels/Shorts with synced Tamil voiceovers, Telegram
+posts, and website stories — with zero manual intervention.
 
-## 🚀 Features
+## Core Capabilities
 
-- **Google Sheets Integration** - Automatically sync products from your Google Sheets
-- **Dynamic Product Catalog** - Real-time updates when you modify your sheet
-- **Responsive Design** - Works perfectly on all devices
-- **Product Search & Filters** - Find products by name, OS, price range
-- **WhatsApp Integration** - Direct ordering via WhatsApp links
-- **Custom Subdomain Ready** - Easy deployment with your own domain
-- **SEO Optimized** - Fast loading and search engine friendly
+- **Automated Storyboarding** — converts long-form Tamil news articles into
+  structured 8–10 slide carousels and spoken narration scripts using
+  structured LLM outputs.
+- **Tamil Voiceover & Sync** — generates natural spoken-Tamil voiceovers,
+  builds time-coded subtitles (`.srt`), and syncs audio transitions to visual
+  slides dynamically.
+- **Headless Video Rendering** — programmatically generates vertical videos
+  (1080×1920) with motion graphics, audio waveforms, pan/zoom effects, and
+  Tamil typography overlays.
+- **Automated Quality Control** — pre-publication verification of safe areas
+  (IG/Shorts UI overlays), file durations, audio-visual sync, and text
+  legibility before dispatch.
+- **Omni-Channel Distribution** — publishes tailored media formats directly to
+  Instagram, Facebook, YouTube Shorts, Telegram, and updates the main CMS
+  concurrently.
 
-## 📊 Google Sheets Setup
+## Technology Stack
 
-### 1. Create Your Product Sheet
+| Layer | Technology / Service | Role |
+|---|---|---|
+| Orchestration & Queue | Supabase Edge Functions + pg_net | Listens for CMS webhooks, triggers pipeline jobs, manages background workers with retry logic |
+| Database & Storage | PostgreSQL + Supabase Storage | Relational state management (jobs, assets, publish logs) and object storage for rendered files |
+| Content Engine (LLM) | OpenAI API (gpt-4o / Structured JSON) | Extracts key story points, writes Tamil scripts, generates image prompts, formats carousel copy |
+| Image Generation | OpenAI DALL·E 3 / Flux API | Creates background assets, editorial illustrations, hook visual imagery |
+| Voiceover Engine (TTS) | ElevenLabs / OpenAI TTS API | Renders conversational Tamil narration with speech alignment timestamps |
+| Video & Motion Engine | Remotion + FFmpeg | React-based programmatic video rendering (captions, wave shapes, animations) |
+| Rendering Cloud | Remotion Lambda / AWS Lambda | Distributed serverless rendering for headless MP4 video creation |
+| Publishing Integrations | Meta Graph API, YouTube Data API, Telegram Bot API | Direct API dispatch for Carousels/Reels, Facebook, YouTube Shorts, Telegram |
+| Monitoring & CI/CD | GitHub Actions + Sentry | Scheduled cron tasks, continuous integration, error tracking |
 
-Create a Google Sheet with the following columns (in this exact order):
+## Architecture Pipeline
 
-| Column A | Column B | Column C | Column D | Column E | Column F | Column G | Column H |
-|----------|----------|----------|----------|----------|----------|----------|----------|
-| Model | Display | Resolution | OS | Main Features | Price | Image URL | WhatsApp Order Link |
-
-### Example Data:
 ```
-iPhone 15 Pro | 6.1" Super Retina XDR | 2556×1179 | iOS 17 | A17 Pro chip, 48MP camera, Titanium design | $999 | https://example.com/iphone15.jpg | https://wa.me/1234567890?text=I want to order iPhone 15 Pro
-Samsung Galaxy S24 | 6.2" Dynamic AMOLED | 2340×1080 | Android 14 | Snapdragon 8 Gen 3, 50MP camera, AI features | $799 | https://example.com/galaxy-s24.jpg | https://wa.me/1234567890?text=I want to order Galaxy S24
-```
+1. CONTENT ENGINE
+   Raw Article (CMS) → OpenAI LLM → Structured JSON (10 Slides + TTS script)
 
-### 2. Get Google Sheets API Key
+2. MEDIA ENGINE
+   ├── Image Gen  → DALL·E / Flux AI Backgrounds
+   ├── Audio Gen  → ElevenLabs TTS (Tamil Narration)
+   └── Subtitles  → Timestamp Parser (.srt alignment)
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select existing one
-3. Enable the Google Sheets API
-4. Create credentials (API Key)
-5. Copy your API key
+3. RENDERING ENGINE
+   Remotion Lambda → Overlays Tamil typography + motion graphics
+                    → Applies pan/zoom (Ken Burns) & waveform audio
+                    → Outputs MP4 (Reel) & PNGs (Carousel)
 
-### 3. Make Sheet Public
+4. QUALITY CHECK (GATEWAY)
+   Assertions: safe-area bounds, sync duration delta < 0.2s, valid file sizes
 
-1. Open your Google Sheet
-2. Click "Share" button
-3. Change access to "Anyone with the link can view"
-4. Copy the Sheet ID from the URL
-
-## ⚙️ Configuration
-
-### Environment Variables
-
-Create a `.env` file in your project root:
-
-```env
-# Google Sheets Configuration
-VITE_GOOGLE_SHEETS_ID=1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms
-VITE_GOOGLE_SHEETS_RANGE=Sheet1!A:H
-VITE_GOOGLE_SHEETS_API_KEY=AIzaSyBnNAISIUQiQiQiQiQiQiQiQiQiQiQiQiQ
-
-# Optional: Custom Branding
-VITE_SITE_NAME=TechStore Pro
-VITE_SITE_DESCRIPTION=Premium Electronics & Gadgets
-VITE_CUSTOM_DOMAIN=shop.yourdomain.com
-```
-
-### Google Sheets ID
-
-Extract the Sheet ID from your Google Sheets URL:
-```
-https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit
-                                    ↑ This is your Sheet ID ↑
+5. PUBLISHING ENGINE
+   Instagram API | Facebook API | YouTube API | Telegram Bot | CMS DB
 ```
 
-## 🛠️ Installation & Setup
+## Database Schema
 
-1. **Clone and Install**
-```bash
-npm install
+Defined in `supabase/migrations/0001_init.sql`:
+
+- `content_jobs` — job queue and processing status (`pending`, `processing`,
+  `qc_failed`, `completed`, `failed`), including the LLM's structured story
+  payload.
+- `media_assets` — generated carousel URLs, rendered video URL, narration
+  audio URL, and subtitle payload per job.
+- `publishing_logs` — per-platform publish outcome (`instagram_reel`,
+  `instagram_carousel`, `youtube_shorts`, `telegram`) with external post ID
+  and error tracking.
+
+## Deployment Blueprint
+
+1. **Branch setup** — development happens on feature branches off `main`.
+2. **Environment secrets** — configure `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`,
+   `META_ACCESS_TOKEN`, `YOUTUBE_CLIENT_SECRET`, and `REMOTION_AWS_KEY` inside
+   Supabase Edge Secrets (see `.env.example`).
+3. **Remotion setup** — deploy the Remotion renderer bundle to AWS Lambda via
+   `@remotion/lambda`.
+4. **Webhook binding** — attach a database trigger/webhook on article
+   insertion to invoke `supabase/functions/trigger-pipeline`.
+
+## Project Layout
+
 ```
-
-2. **Configure Environment**
-```bash
-cp .env.example .env
-# Edit .env with your Google Sheets details
+supabase/
+  migrations/           -- SQL schema migrations
+  functions/
+    trigger-pipeline/   -- Edge Function: receives CMS webhook, enqueues a job
+.env.example             -- required environment/secret names
 ```
-
-3. **Start Development Server**
-```bash
-npm run dev
-```
-
-4. **Build for Production**
-```bash
-npm run build
-```
-
-## 📱 Product Data Format
-
-### Required Fields:
-- **Model**: Product name/model
-- **Display**: Screen size and type
-- **Resolution**: Display resolution
-- **OS**: Operating system
-- **Main Features**: Comma-separated features
-- **Price**: Price with currency symbol
-- **Image URL**: Direct link to product image
-- **WhatsApp Order Link**: WhatsApp deep link for ordering
-
-### WhatsApp Link Format:
-```
-https://wa.me/PHONENUMBER?text=MESSAGE
-```
-
-Example:
-```
-https://wa.me/1234567890?text=I want to order iPhone 15 Pro
-```
-
-## 🎨 Customization
-
-### Branding
-- Update site name and description in `.env`
-- Modify colors in `tailwind.config.js`
-- Replace logo and favicon in `public/` folder
-
-### Styling
-- Edit `src/index.css` for global styles
-- Modify component styles in individual files
-- Customize color scheme in Tailwind config
-
-### Features
-- Add new product fields by updating the Google Sheets service
-- Implement additional filters in `ProductFilters.tsx`
-- Add new pages by creating routes in `App.tsx`
-
-## 🚀 Deployment
-
-### Netlify (Recommended)
-1. Connect your GitHub repository
-2. Set build command: `npm run build`
-3. Set publish directory: `dist`
-4. Add environment variables in Netlify dashboard
-5. Deploy!
-
-### Custom Domain
-1. Add your domain in Netlify settings
-2. Update DNS records to point to Netlify
-3. SSL certificate will be automatically generated
-
-### Vercel
-1. Import project from GitHub
-2. Set environment variables
-3. Deploy with one click
-
-## 📊 Analytics & SEO
-
-### Google Analytics (Optional)
-Add your GA tracking ID to `.env`:
-```env
-VITE_GA_TRACKING_ID=G-XXXXXXXXXX
-```
-
-### SEO Features
-- Automatic meta tags generation
-- Open Graph tags for social sharing
-- Structured data for products
-- Fast loading with image optimization
-
-## 🔧 Advanced Features
-
-### Auto-Refresh
-Products automatically refresh when you update your Google Sheet (may take a few minutes due to caching).
-
-### Search & Filters
-- Real-time search across all product fields
-- Filter by operating system
-- Filter by price range
-- Sort by various criteria
-
-### Mobile Optimization
-- Touch-friendly interface
-- Responsive grid layout
-- Fast loading on mobile networks
-- WhatsApp integration for mobile ordering
-
-## 📞 Support
-
-For support and customization requests:
-- Create an issue on GitHub
-- Contact via WhatsApp integration
-- Email support (if configured)
-
-## 🔒 Security
-
-- API keys are environment-based
-- No sensitive data in client code
-- HTTPS enforced in production
-- Rate limiting on API calls
-
----
-
-**Ready to launch your product catalog? Update your Google Sheet and watch your website automatically sync!** 🚀
