@@ -1,0 +1,22 @@
+{
+  "name": "trichy-insight-remotion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion composition + Lambda deployment for Trichy Insight AI Engine reels",
+  "scripts": {
+    "preview": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts TrichyInsightReel out/reel.mp4",
+    "lambda:deploy-site": "remotion lambda sites create src/index.ts --site-name=trichy-insight-reel",
+    "lambda:deploy-function": "remotion lambda functions deploy"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.190",
+    "@remotion/lambda": "4.0.190",
+    "@remotion/media-utils": "4.0.190"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

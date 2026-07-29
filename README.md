@@ -79,8 +79,11 @@ Defined in `supabase/migrations/0001_init.sql`:
 2. **Environment secrets** — configure `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`,
    `META_ACCESS_TOKEN`, `YOUTUBE_CLIENT_SECRET`, and `REMOTION_AWS_KEY` inside
    Supabase Edge Secrets (see `.env.example`).
-3. **Remotion setup** — deploy the Remotion renderer bundle to AWS Lambda via
-   `@remotion/lambda`.
+3. **Remotion setup** — from `remotion/`, run `npm install`, then
+   `npm run lambda:deploy-function` and `npm run lambda:deploy-site` to
+   publish the render function and composition bundle to AWS Lambda.
+   Set `REMOTION_LAMBDA_FUNCTION_NAME` and `REMOTION_SERVE_URL` in Supabase
+   Edge Secrets to the values those commands print.
 4. **Webhook binding** — attach a database trigger/webhook on article
    insertion to invoke `supabase/functions/trigger-pipeline`.
 
@@ -93,5 +96,7 @@ supabase/
     trigger-pipeline/   -- Edge Function: receives CMS webhook, enqueues a job
     content-engine/     -- Edge Function: LLM storyboard generation (stage 1)
     media-engine/       -- Edge Function: images, TTS narration, subtitles (stage 2)
+    rendering-engine/   -- Edge Function: triggers + polls the Remotion Lambda render (stage 3)
+remotion/                -- Remotion composition (TrichyInsightReel) deployed to Lambda
 .env.example             -- required environment/secret names
 ```
