@@ -40,10 +40,9 @@ Deno.serve(async (req) => {
     });
   }
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, supabaseKey);
 
   const { data: job, error: jobError } = await supabase
     .from("content_jobs")
@@ -118,6 +117,19 @@ Deno.serve(async (req) => {
       .select()
       .single();
     if (updateError) throw updateError;
+
+    // Hand off to the QC gateway (stage 4) without blocking the response.
+    const handoff = fetch(`${supabaseUrl}/functions/v1/qc-gateway`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      body: JSON.stringify({ job_id }),
+    }).catch((err) => console.error("qc-gateway handoff failed:", err));
+
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil(handoff);
 
     return new Response(JSON.stringify({ media_asset: updatedAsset }), {
       status: 200,

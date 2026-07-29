@@ -62,11 +62,11 @@ posts, and website stories — with zero manual intervention.
 
 ## Database Schema
 
-Defined in `supabase/migrations/0001_init.sql`:
+Defined in `supabase/migrations/`:
 
 - `content_jobs` — job queue and processing status (`pending`, `processing`,
-  `qc_failed`, `completed`, `failed`), including the LLM's structured story
-  payload.
+  `qc_failed`, `completed`, `failed`), the LLM's structured story payload,
+  and the QC gateway's `qc_report` (per-check pass/fail detail).
 - `media_assets` — generated carousel URLs, rendered video URL, narration
   audio URL, and subtitle payload per job.
 - `publishing_logs` — per-platform publish outcome (`instagram_reel`,
@@ -97,6 +97,7 @@ supabase/
     content-engine/     -- Edge Function: LLM storyboard generation (stage 1)
     media-engine/       -- Edge Function: images, TTS narration, subtitles (stage 2)
     rendering-engine/   -- Edge Function: triggers + polls the Remotion Lambda render (stage 3)
+    qc-gateway/         -- Edge Function: safe-area/sync/file-size assertions (stage 4)
 remotion/                -- Remotion composition (TrichyInsightReel) deployed to Lambda
 .env.example             -- required environment/secret names
 ```
