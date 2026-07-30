@@ -68,10 +68,9 @@ Deno.serve(async (req) => {
     });
   }
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, supabaseKey);
 
   const { data: job, error: jobError } = await supabase
     .from("content_jobs")
@@ -144,6 +143,21 @@ Deno.serve(async (req) => {
     .from("content_jobs")
     .update({ qc_report: qcReport, status: passed ? "processing" : "qc_failed" })
     .eq("id", job_id);
+
+  if (passed) {
+    // Hand off to the publishing engine (stage 5) without blocking the response.
+    const handoff = fetch(`${supabaseUrl}/functions/v1/publishing-engine`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      body: JSON.stringify({ job_id }),
+    }).catch((err) => console.error("publishing-engine handoff failed:", err));
+
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil(handoff);
+  }
 
   return new Response(JSON.stringify({ qc_report: qcReport }), {
     status: 200,
