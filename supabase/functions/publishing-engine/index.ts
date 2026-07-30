@@ -9,6 +9,7 @@
 // failed.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { captureException } from "../_shared/sentry.ts";
 
 interface PublishingEngineRequest {
   job_id: string;
@@ -209,6 +210,7 @@ async function attempt(
     await supabase.from("publishing_logs").insert({ ...result, job_id, published_at: new Date().toISOString() });
     return result;
   } catch (err) {
+    await captureException(err, { function: `publishing-engine:${platform}`, job_id });
     const result: PlatformResult = {
       platform,
       external_post_id: null,

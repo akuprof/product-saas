@@ -90,6 +90,10 @@ Defined in `supabase/migrations/`:
    `FACEBOOK_PAGE_ID`, YouTube OAuth (`YOUTUBE_CLIENT_ID` /
    `YOUTUBE_REFRESH_TOKEN`), and `TELEGRAM_CHAT_ID` so `publishing-engine`
    can dispatch to every channel.
+6. **Monitoring** — set `SENTRY_DSN` so every edge function's error path
+   reports to Sentry (falls back to `console.error` if unset). GitHub
+   Actions (`.github/workflows/ci.yml`) lints and type-checks the edge
+   functions and the Remotion composition on every push/PR.
 
 ## Project Layout
 
@@ -97,6 +101,7 @@ Defined in `supabase/migrations/`:
 supabase/
   migrations/           -- SQL schema migrations
   functions/
+    _shared/             -- Sentry error-reporting helper shared by all functions
     trigger-pipeline/    -- Edge Function: receives CMS webhook, enqueues a job
     content-engine/      -- Edge Function: LLM storyboard generation (stage 1)
     media-engine/        -- Edge Function: images, TTS narration, subtitles (stage 2)
@@ -104,5 +109,6 @@ supabase/
     qc-gateway/          -- Edge Function: safe-area/sync/file-size assertions (stage 4)
     publishing-engine/   -- Edge Function: dispatches to IG/Facebook/YouTube/Telegram (stage 5)
 remotion/                -- Remotion composition (TrichyInsightReel) deployed to Lambda
+.github/workflows/ci.yml -- lint + type-check for edge functions and Remotion
 .env.example             -- required environment/secret names
 ```

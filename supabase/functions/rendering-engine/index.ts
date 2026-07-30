@@ -7,6 +7,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { renderMediaOnLambda, getRenderProgress } from "npm:@remotion/lambda/client@4.0.190";
+import { captureException } from "../_shared/sentry.ts";
 
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLL_ATTEMPTS = 100; // ~5 minutes
@@ -136,6 +137,7 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   } catch (err) {
+    await captureException(err, { function: "rendering-engine", job_id });
     await supabase.from("content_jobs").update({ status: "failed" }).eq("id", job_id);
 
     return new Response(

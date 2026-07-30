@@ -8,6 +8,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getAudioDurationInSeconds, getVideoMetadata } from "npm:@remotion/media-utils@4.0.190";
+import { captureException } from "../_shared/sentry.ts";
 
 const MAX_SYNC_DELTA_SECONDS = 0.2;
 const MIN_FILE_SIZE_BYTES = 5_000;
@@ -129,6 +130,7 @@ Deno.serve(async (req) => {
       detail: `delta=${syncDelta.toFixed(3)}s (video=${videoMeta.durationInSeconds.toFixed(3)}s audio=${audioDuration.toFixed(3)}s)`,
     });
   } catch (err) {
+    await captureException(err, { function: "qc-gateway", job_id });
     checks.push({
       name: "media_metadata_probe",
       passed: false,

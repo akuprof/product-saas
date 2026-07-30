@@ -7,6 +7,7 @@
 // publishing) read this payload to do their work.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { captureException } from "../_shared/sentry.ts";
 
 const STORY_SCHEMA = {
   name: "trichy_insight_storyboard",
@@ -134,6 +135,7 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   } catch (err) {
+    await captureException(err, { function: "content-engine", job_id });
     await supabase
       .from("content_jobs")
       .update({ status: "failed" })

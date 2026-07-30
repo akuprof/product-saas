@@ -7,6 +7,7 @@
 // uploaded to the `media` storage bucket and recorded in `media_assets`.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { captureException } from "../_shared/sentry.ts";
 
 const MEDIA_BUCKET = "media";
 const SENTENCE_BOUNDARY = /(?<=[.!?॥])\s+/;
@@ -209,6 +210,7 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   } catch (err) {
+    await captureException(err, { function: "media-engine", job_id });
     await supabase.from("content_jobs").update({ status: "failed" }).eq("id", job_id);
 
     return new Response(
