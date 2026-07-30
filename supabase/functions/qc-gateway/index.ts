@@ -7,7 +7,10 @@
 // the job to `qc_failed` instead of publishing broken assets.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { getAudioDurationInSeconds, getVideoMetadata } from "npm:@remotion/media-utils@4.0.190";
+import {
+  getAudioDurationInSeconds,
+  getVideoMetadata,
+} from "npm:@remotion/media-utils@4.0.501";
 import { captureException } from "../_shared/sentry.ts";
 
 const MAX_SYNC_DELTA_SECONDS = 0.2;
@@ -89,7 +92,10 @@ Deno.serve(async (req) => {
 
   if (jobError || mediaError || !job?.story_payload || !mediaAsset?.video_url) {
     return new Response(
-      JSON.stringify({ error: jobError?.message ?? mediaError?.message ?? "Missing job or rendered media" }),
+      JSON.stringify({
+        error: jobError?.message ?? mediaError?.message ??
+          "Missing job or rendered media",
+      }),
       { status: 404, headers: { "Content-Type": "application/json" } },
     );
   }
@@ -100,14 +106,18 @@ Deno.serve(async (req) => {
   checks.push({
     name: "slide_count",
     passed: mediaAsset.carousel_urls?.length === story.slides.length,
-    detail: `slides=${story.slides.length} carousel_urls=${mediaAsset.carousel_urls?.length ?? 0}`,
+    detail: `slides=${story.slides.length} carousel_urls=${
+      mediaAsset.carousel_urls?.length ?? 0
+    }`,
   });
 
   checks.push(
     await checkFileSize(mediaAsset.video_url, "video"),
     await checkFileSize(mediaAsset.audio_url, "audio"),
     ...(await Promise.all(
-      mediaAsset.carousel_urls.map((url: string, i: number) => checkFileSize(url, `slide_${i + 1}`)),
+      mediaAsset.carousel_urls.map((url: string, i: number) =>
+        checkFileSize(url, `slide_${i + 1}`)
+      ),
     )),
   );
 
@@ -119,7 +129,8 @@ Deno.serve(async (req) => {
 
     checks.push({
       name: "safe_area_dimensions",
-      passed: videoMeta.width === EXPECTED_WIDTH && videoMeta.height === EXPECTED_HEIGHT,
+      passed: videoMeta.width === EXPECTED_WIDTH &&
+        videoMeta.height === EXPECTED_HEIGHT,
       detail: `${videoMeta.width}x${videoMeta.height}`,
     });
 
@@ -127,7 +138,9 @@ Deno.serve(async (req) => {
     checks.push({
       name: "sync_duration_delta",
       passed: syncDelta < MAX_SYNC_DELTA_SECONDS,
-      detail: `delta=${syncDelta.toFixed(3)}s (video=${videoMeta.durationInSeconds.toFixed(3)}s audio=${audioDuration.toFixed(3)}s)`,
+      detail: `delta=${syncDelta.toFixed(3)}s (video=${
+        videoMeta.durationInSeconds.toFixed(3)
+      }s audio=${audioDuration.toFixed(3)}s)`,
     });
   } catch (err) {
     await captureException(err, { function: "qc-gateway", job_id });
@@ -143,7 +156,10 @@ Deno.serve(async (req) => {
 
   await supabase
     .from("content_jobs")
-    .update({ qc_report: qcReport, status: passed ? "processing" : "qc_failed" })
+    .update({
+      qc_report: qcReport,
+      status: passed ? "processing" : "qc_failed",
+    })
     .eq("id", job_id);
 
   if (passed) {

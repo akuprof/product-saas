@@ -9,18 +9,9 @@ import {
   useVideoConfig,
 } from "remotion";
 import { activeCue, parseSrt } from "./srt";
+import { Slide, TrichyReelProps } from "./schema";
 
-export interface Slide {
-  slide_number: number;
-  tamil_text: string;
-  image_url: string;
-}
-
-export interface TrichyReelProps {
-  slides: Slide[];
-  audioUrl: string;
-  subtitleSrt: string;
-}
+export type { Slide, TrichyReelProps };
 
 // Keeps text clear of the Instagram/Shorts UI chrome (top status bar,
 // bottom caption/action rail) — checked again in the QC gateway.

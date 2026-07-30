@@ -11,7 +11,10 @@ function parseDsn(dsn: string) {
   };
 }
 
-export async function captureException(err: unknown, context: { function: string; job_id?: string }) {
+export async function captureException(
+  err: unknown,
+  context: { function: string; job_id?: string },
+) {
   const dsn = Deno.env.get("SENTRY_DSN");
   if (!dsn) {
     console.error(`[${context.function}]`, err);

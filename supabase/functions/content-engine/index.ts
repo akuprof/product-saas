@@ -75,7 +75,9 @@ async function generateStoryboard(articleText: string) {
   });
 
   if (!response.ok) {
-    throw new Error(`OpenAI request failed: ${response.status} ${await response.text()}`);
+    throw new Error(
+      `OpenAI request failed: ${response.status} ${await response.text()}`,
+    );
   }
 
   const completion = await response.json();
@@ -142,7 +144,9 @@ Deno.serve(async (req) => {
       .eq("id", job_id);
 
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({
+        error: err instanceof Error ? err.message : String(err),
+      }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }

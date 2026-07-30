@@ -1,7 +1,8 @@
 import React from "react";
 import { Composition } from "remotion";
 import { getAudioDurationInSeconds } from "@remotion/media-utils";
-import { TrichyReel, TrichyReelProps } from "./TrichyReel";
+import { TrichyReel } from "./TrichyReel";
+import { trichyReelSchema, TrichyReelProps } from "./schema";
 
 const FPS = 30;
 
@@ -22,6 +23,7 @@ export function Root() {
     <Composition
       id="TrichyInsightReel"
       component={TrichyReel}
+      schema={trichyReelSchema}
       fps={FPS}
       width={1080}
       height={1920}

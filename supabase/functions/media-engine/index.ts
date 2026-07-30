@@ -45,7 +45,9 @@ async function generateSlideImage(prompt: string): Promise<Uint8Array> {
   });
 
   if (!response.ok) {
-    throw new Error(`Image generation failed: ${response.status} ${await response.text()}`);
+    throw new Error(
+      `Image generation failed: ${response.status} ${await response.text()}`,
+    );
   }
 
   const { data } = await response.json();
@@ -77,7 +79,9 @@ async function generateNarration(script: string): Promise<TtsAlignment> {
   );
 
   if (!response.ok) {
-    throw new Error(`TTS request failed: ${response.status} ${await response.text()}`);
+    throw new Error(
+      `TTS request failed: ${response.status} ${await response.text()}`,
+    );
   }
 
   const result = await response.json();
@@ -95,13 +99,17 @@ function formatSrtTimestamp(seconds: number): string {
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
   const millis = ms % 1000;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(millis).padStart(3, "0")}`;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${
+    String(s).padStart(2, "0")
+  },${String(millis).padStart(3, "0")}`;
 }
 
 // Splits the narration into sentence-level cues and looks up each cue's
 // start/end time from ElevenLabs' per-character alignment.
 function buildSrt(script: string, alignment: TtsAlignment): string {
-  const sentences = script.split(SENTENCE_BOUNDARY).filter((s) => s.trim().length > 0);
+  const sentences = script.split(SENTENCE_BOUNDARY).filter((s) =>
+    s.trim().length > 0
+  );
 
   let cursor = 0;
   const cues: string[] = [];
@@ -111,11 +119,15 @@ function buildSrt(script: string, alignment: TtsAlignment): string {
     const endChar = startChar + sentence.length - 1;
     cursor = endChar + 1;
 
-    const startTime = alignment.startTimes[startChar] ?? alignment.startTimes.at(-1) ?? 0;
-    const endTime = alignment.endTimes[endChar] ?? alignment.endTimes.at(-1) ?? startTime;
+    const startTime = alignment.startTimes[startChar] ??
+      alignment.startTimes.at(-1) ?? 0;
+    const endTime = alignment.endTimes[endChar] ?? alignment.endTimes.at(-1) ??
+      startTime;
 
     cues.push(
-      `${index + 1}\n${formatSrtTimestamp(startTime)} --> ${formatSrtTimestamp(endTime)}\n${sentence.trim()}\n`,
+      `${index + 1}\n${formatSrtTimestamp(startTime)} --> ${
+        formatSrtTimestamp(endTime)
+      }\n${sentence.trim()}\n`,
     );
   });
 
@@ -147,7 +159,9 @@ Deno.serve(async (req) => {
 
   if (jobError || !job?.story_payload) {
     return new Response(
-      JSON.stringify({ error: jobError?.message ?? "Job has no story_payload" }),
+      JSON.stringify({
+        error: jobError?.message ?? "Job has no story_payload",
+      }),
       { status: 404, headers: { "Content-Type": "application/json" } },
     );
   }
@@ -165,7 +179,8 @@ Deno.serve(async (req) => {
         .upload(path, imageBytes, { contentType: "image/png", upsert: true });
       if (uploadError) throw uploadError;
 
-      const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+      const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET)
+        .getPublicUrl(path);
       carouselUrls.push(publicUrl.publicUrl);
     }
 
@@ -174,10 +189,14 @@ Deno.serve(async (req) => {
 
     const { error: audioUploadError } = await supabase.storage
       .from(MEDIA_BUCKET)
-      .upload(audioPath, narration.audio, { contentType: "audio/mpeg", upsert: true });
+      .upload(audioPath, narration.audio, {
+        contentType: "audio/mpeg",
+        upsert: true,
+      });
     if (audioUploadError) throw audioUploadError;
 
-    const { data: audioPublicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(audioPath);
+    const { data: audioPublicUrl } = supabase.storage.from(MEDIA_BUCKET)
+      .getPublicUrl(audioPath);
     const subtitleSrt = buildSrt(story.narration_script, narration);
 
     const { data: mediaAsset, error: insertError } = await supabase
@@ -211,10 +230,15 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     await captureException(err, { function: "media-engine", job_id });
-    await supabase.from("content_jobs").update({ status: "failed" }).eq("id", job_id);
+    await supabase.from("content_jobs").update({ status: "failed" }).eq(
+      "id",
+      job_id,
+    );
 
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({
+        error: err instanceof Error ? err.message : String(err),
+      }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }

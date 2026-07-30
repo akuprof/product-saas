@@ -6,7 +6,10 @@
 // resulting video URL is written back onto the job's `media_assets` row.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { renderMediaOnLambda, getRenderProgress } from "npm:@remotion/lambda/client@4.0.190";
+import {
+  getRenderProgress,
+  renderMediaOnLambda,
+} from "npm:@remotion/lambda@4.0.501/client";
 import { captureException } from "../_shared/sentry.ts";
 
 const POLL_INTERVAL_MS = 3000;
@@ -61,7 +64,10 @@ Deno.serve(async (req) => {
 
   if (jobError || mediaError || !job?.story_payload || !mediaAsset) {
     return new Response(
-      JSON.stringify({ error: jobError?.message ?? mediaError?.message ?? "Missing job or media assets" }),
+      JSON.stringify({
+        error: jobError?.message ?? mediaError?.message ??
+          "Missing job or media assets",
+      }),
       { status: 404, headers: { "Content-Type": "application/json" } },
     );
   }
@@ -76,7 +82,8 @@ Deno.serve(async (req) => {
     }));
 
     const { renderId, bucketName } = await renderMediaOnLambda({
-      region: (Deno.env.get("REMOTION_AWS_REGION") ?? "us-east-1") as "us-east-1",
+      region:
+        (Deno.env.get("REMOTION_AWS_REGION") ?? "us-east-1") as "us-east-1",
       functionName: Deno.env.get("REMOTION_LAMBDA_FUNCTION_NAME")!,
       serveUrl: Deno.env.get("REMOTION_SERVE_URL")!,
       composition: "TrichyInsightReel",
@@ -94,11 +101,16 @@ Deno.serve(async (req) => {
         renderId,
         bucketName,
         functionName: Deno.env.get("REMOTION_LAMBDA_FUNCTION_NAME")!,
-        region: (Deno.env.get("REMOTION_AWS_REGION") ?? "us-east-1") as "us-east-1",
+        region:
+          (Deno.env.get("REMOTION_AWS_REGION") ?? "us-east-1") as "us-east-1",
       });
 
       if (progress.fatalErrorEncountered) {
-        throw new Error(`Remotion render failed: ${progress.errors.map((e) => e.message).join("; ")}`);
+        throw new Error(
+          `Remotion render failed: ${
+            progress.errors.map((e) => e.message).join("; ")
+          }`,
+        );
       }
       if (progress.done) {
         outputUrl = progress.outputFile ?? undefined;
@@ -138,10 +150,15 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     await captureException(err, { function: "rendering-engine", job_id });
-    await supabase.from("content_jobs").update({ status: "failed" }).eq("id", job_id);
+    await supabase.from("content_jobs").update({ status: "failed" }).eq(
+      "id",
+      job_id,
+    );
 
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({
+        error: err instanceof Error ? err.message : String(err),
+      }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }

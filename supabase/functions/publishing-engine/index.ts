@@ -19,7 +19,8 @@ interface StoryPayload {
   hashtags: string[];
 }
 
-type SupabaseClient = ReturnType<typeof createClient>;
+// deno-lint-ignore no-explicit-any
+type SupabaseClient = ReturnType<typeof createClient<any>>;
 
 interface PlatformResult {
   platform: string;
@@ -29,7 +30,9 @@ interface PlatformResult {
 }
 
 function buildCaption(headline: string, hashtags: string[]): string {
-  return `${headline}\n\n${hashtags.map((tag) => (tag.startsWith("#") ? tag : `#${tag}`)).join(" ")}`;
+  return `${headline}\n\n${
+    hashtags.map((tag) => (tag.startsWith("#") ? tag : `#${tag}`)).join(" ")
+  }`;
 }
 
 async function publishInstagramReel(
@@ -41,11 +44,17 @@ async function publishInstagramReel(
   const base = `https://graph.facebook.com/v19.0/${igUserId}`;
 
   const create = await fetch(
-    `${base}/media?media_type=REELS&video_url=${encodeURIComponent(videoUrl)}&caption=${encodeURIComponent(caption)}&access_token=${token}`,
+    `${base}/media?media_type=REELS&video_url=${
+      encodeURIComponent(videoUrl)
+    }&caption=${encodeURIComponent(caption)}&access_token=${token}`,
     { method: "POST" },
   );
   const created = await create.json();
-  if (!create.ok) throw new Error(created.error?.message ?? "IG reel container creation failed");
+  if (!create.ok) {
+    throw new Error(
+      created.error?.message ?? "IG reel container creation failed",
+    );
+  }
 
   const creationId = created.id;
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -54,7 +63,9 @@ async function publishInstagramReel(
     );
     const statusJson = await status.json();
     if (statusJson.status_code === "FINISHED") break;
-    if (statusJson.status_code === "ERROR") throw new Error("IG reel processing failed");
+    if (statusJson.status_code === "ERROR") {
+      throw new Error("IG reel processing failed");
+    }
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
 
@@ -63,9 +74,16 @@ async function publishInstagramReel(
     { method: "POST" },
   );
   const published = await publish.json();
-  if (!publish.ok) throw new Error(published.error?.message ?? "IG reel publish failed");
+  if (!publish.ok) {
+    throw new Error(published.error?.message ?? "IG reel publish failed");
+  }
 
-  return { platform: "instagram_reel", external_post_id: published.id, status: "success", error_message: null };
+  return {
+    platform: "instagram_reel",
+    external_post_id: published.id,
+    status: "success",
+    error_message: null,
+  };
 }
 
 async function publishInstagramCarousel(
@@ -79,44 +97,80 @@ async function publishInstagramCarousel(
   const childIds: string[] = [];
   for (const imageUrl of imageUrls) {
     const child = await fetch(
-      `${base}/media?image_url=${encodeURIComponent(imageUrl)}&is_carousel_item=true&access_token=${token}`,
+      `${base}/media?image_url=${
+        encodeURIComponent(imageUrl)
+      }&is_carousel_item=true&access_token=${token}`,
       { method: "POST" },
     );
     const childJson = await child.json();
-    if (!child.ok) throw new Error(childJson.error?.message ?? "IG carousel child creation failed");
+    if (!child.ok) {
+      throw new Error(
+        childJson.error?.message ?? "IG carousel child creation failed",
+      );
+    }
     childIds.push(childJson.id);
   }
 
   const carousel = await fetch(
-    `${base}/media?media_type=CAROUSEL&children=${childIds.join(",")}&caption=${encodeURIComponent(caption)}&access_token=${token}`,
+    `${base}/media?media_type=CAROUSEL&children=${childIds.join(",")}&caption=${
+      encodeURIComponent(caption)
+    }&access_token=${token}`,
     { method: "POST" },
   );
   const carouselJson = await carousel.json();
-  if (!carousel.ok) throw new Error(carouselJson.error?.message ?? "IG carousel creation failed");
+  if (!carousel.ok) {
+    throw new Error(
+      carouselJson.error?.message ?? "IG carousel creation failed",
+    );
+  }
 
   const publish = await fetch(
     `${base}/media_publish?creation_id=${carouselJson.id}&access_token=${token}`,
     { method: "POST" },
   );
   const published = await publish.json();
-  if (!publish.ok) throw new Error(published.error?.message ?? "IG carousel publish failed");
+  if (!publish.ok) {
+    throw new Error(published.error?.message ?? "IG carousel publish failed");
+  }
 
-  return { platform: "instagram_carousel", external_post_id: published.id, status: "success", error_message: null };
+  return {
+    platform: "instagram_carousel",
+    external_post_id: published.id,
+    status: "success",
+    error_message: null,
+  };
 }
 
-async function publishFacebookVideo(videoUrl: string, caption: string): Promise<PlatformResult> {
+async function publishFacebookVideo(
+  videoUrl: string,
+  caption: string,
+): Promise<PlatformResult> {
   const pageId = Deno.env.get("FACEBOOK_PAGE_ID")!;
   const token = Deno.env.get("META_ACCESS_TOKEN")!;
 
-  const response = await fetch(`https://graph-video.facebook.com/v19.0/${pageId}/videos`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ file_url: videoUrl, description: caption, access_token: token }),
-  });
+  const response = await fetch(
+    `https://graph-video.facebook.com/v19.0/${pageId}/videos`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        file_url: videoUrl,
+        description: caption,
+        access_token: token,
+      }),
+    },
+  );
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message ?? "Facebook video publish failed");
+  if (!response.ok) {
+    throw new Error(result.error?.message ?? "Facebook video publish failed");
+  }
 
-  return { platform: "facebook_video", external_post_id: result.id, status: "success", error_message: null };
+  return {
+    platform: "facebook_video",
+    external_post_id: result.id,
+    status: "success",
+    error_message: null,
+  };
 }
 
 async function getYoutubeAccessToken(): Promise<string> {
@@ -131,7 +185,9 @@ async function getYoutubeAccessToken(): Promise<string> {
     }),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error_description ?? "YouTube token refresh failed");
+  if (!response.ok) {
+    throw new Error(result.error_description ?? "YouTube token refresh failed");
+  }
   return result.access_token;
 }
 
@@ -150,7 +206,9 @@ async function publishYoutubeShorts(
 
   const boundary = "trichy-insight-boundary";
   const body = new Blob([
-    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${
+      JSON.stringify(metadata)
+    }\r\n`,
     `--${boundary}\r\nContent-Type: video/mp4\r\n\r\n`,
     videoBytes,
     `\r\n--${boundary}--`,
@@ -168,24 +226,44 @@ async function publishYoutubeShorts(
     },
   );
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message ?? "YouTube upload failed");
+  if (!response.ok) {
+    throw new Error(result.error?.message ?? "YouTube upload failed");
+  }
 
-  return { platform: "youtube_shorts", external_post_id: result.id, status: "success", error_message: null };
+  return {
+    platform: "youtube_shorts",
+    external_post_id: result.id,
+    status: "success",
+    error_message: null,
+  };
 }
 
-async function publishTelegram(videoUrl: string, caption: string): Promise<PlatformResult> {
+async function publishTelegram(
+  videoUrl: string,
+  caption: string,
+): Promise<PlatformResult> {
   const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID")!;
 
-  const response = await fetch(`https://api.telegram.org/bot${botToken}/sendVideo`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, video: videoUrl, caption }),
-  });
+  const response = await fetch(
+    `https://api.telegram.org/bot${botToken}/sendVideo`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, video: videoUrl, caption }),
+    },
+  );
   const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error(result.description ?? "Telegram send failed");
+  if (!response.ok || !result.ok) {
+    throw new Error(result.description ?? "Telegram send failed");
+  }
 
-  return { platform: "telegram", external_post_id: String(result.result.message_id), status: "success", error_message: null };
+  return {
+    platform: "telegram",
+    external_post_id: String(result.result.message_id),
+    status: "success",
+    error_message: null,
+  };
 }
 
 async function notifyCms(articleId: string, results: PlatformResult[]) {
@@ -195,7 +273,10 @@ async function notifyCms(articleId: string, results: PlatformResult[]) {
   await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ article_id: articleId, publishing_results: results }),
+    body: JSON.stringify({
+      article_id: articleId,
+      publishing_results: results,
+    }),
   }).catch((err) => console.error("CMS notify failed:", err));
 }
 
@@ -207,10 +288,17 @@ async function attempt(
 ): Promise<PlatformResult> {
   try {
     const result = await fn();
-    await supabase.from("publishing_logs").insert({ ...result, job_id, published_at: new Date().toISOString() });
+    await supabase.from("publishing_logs").insert({
+      ...result,
+      job_id,
+      published_at: new Date().toISOString(),
+    });
     return result;
   } catch (err) {
-    await captureException(err, { function: `publishing-engine:${platform}`, job_id });
+    await captureException(err, {
+      function: `publishing-engine:${platform}`,
+      job_id,
+    });
     const result: PlatformResult = {
       platform,
       external_post_id: null,
@@ -256,7 +344,10 @@ Deno.serve(async (req) => {
 
   if (jobError || mediaError || !job || !mediaAsset?.video_url) {
     return new Response(
-      JSON.stringify({ error: jobError?.message ?? mediaError?.message ?? "Missing job or media assets" }),
+      JSON.stringify({
+        error: jobError?.message ?? mediaError?.message ??
+          "Missing job or media assets",
+      }),
       { status: 404, headers: { "Content-Type": "application/json" } },
     );
   }
@@ -274,11 +365,36 @@ Deno.serve(async (req) => {
   const carouselUrls = mediaAsset.carousel_urls as string[];
 
   const results = await Promise.all([
-    attempt(supabase, job_id, () => publishInstagramReel(videoUrl, caption), "instagram_reel"),
-    attempt(supabase, job_id, () => publishInstagramCarousel(carouselUrls, caption), "instagram_carousel"),
-    attempt(supabase, job_id, () => publishFacebookVideo(videoUrl, caption), "facebook_video"),
-    attempt(supabase, job_id, () => publishYoutubeShorts(videoUrl, job.headline as string, caption), "youtube_shorts"),
-    attempt(supabase, job_id, () => publishTelegram(videoUrl, caption), "telegram"),
+    attempt(
+      supabase,
+      job_id,
+      () => publishInstagramReel(videoUrl, caption),
+      "instagram_reel",
+    ),
+    attempt(
+      supabase,
+      job_id,
+      () => publishInstagramCarousel(carouselUrls, caption),
+      "instagram_carousel",
+    ),
+    attempt(
+      supabase,
+      job_id,
+      () => publishFacebookVideo(videoUrl, caption),
+      "facebook_video",
+    ),
+    attempt(
+      supabase,
+      job_id,
+      () => publishYoutubeShorts(videoUrl, job.headline as string, caption),
+      "youtube_shorts",
+    ),
+    attempt(
+      supabase,
+      job_id,
+      () => publishTelegram(videoUrl, caption),
+      "telegram",
+    ),
   ]);
 
   await notifyCms(job.article_id as string, results);
