@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
 
   const { data: job, error: jobError } = await supabase
     .from("content_jobs")
-    .select("id, story_payload")
+    .select("id, story_payload, source_media_urls")
     .eq("id", job_id)
     .single();
 
@@ -167,10 +167,18 @@ Deno.serve(async (req) => {
   }
 
   const story = job.story_payload as StoryPayload;
+  const sourceMediaUrls = (job.source_media_urls as string[] | null) ?? [];
 
   try {
     const carouselUrls: string[] = [];
     for (const slide of story.slides) {
+      // A submitted reference image for this slide skips AI generation entirely.
+      const providedUrl = sourceMediaUrls[slide.slide_number - 1];
+      if (providedUrl) {
+        carouselUrls.push(providedUrl);
+        continue;
+      }
+
       const imageBytes = await generateSlideImage(slide.image_prompt);
       const path = `${job_id}/slide-${slide.slide_number}.png`;
 

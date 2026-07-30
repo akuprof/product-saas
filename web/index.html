@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Trichy Insight — Submit Article</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, sans-serif;
+    max-width: 720px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.4rem; }
+  fieldset { margin-bottom: 1.5rem; border-radius: 8px; }
+  label { display: block; font-weight: 600; margin-top: 0.75rem; }
+  input[type="text"], input[type="password"], input[type="url"], textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem;
+    margin-top: 0.25rem;
+    font: inherit;
+  }
+  textarea { min-height: 220px; resize: vertical; }
+  button { margin-top: 1rem; padding: 0.6rem 1.2rem; font: inherit; cursor: pointer; }
+  #status { margin-top: 1rem; white-space: pre-wrap; font-family: monospace; font-size: 0.85rem; }
+  .file-list { font-size: 0.85rem; margin-top: 0.5rem; }
+  details summary { cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Trichy Insight AI Engine — Submit Article</h1>
+  <p>Paste a structured Tamil article and optionally attach reference images per
+    slide. No CMS connection is used — this posts straight to
+    <code>submit-article</code>, which starts the pipeline.</p>
+
+  <details>
+    <summary>Connection settings</summary>
+    <fieldset>
+      <label for="supabaseUrl">Supabase Project URL</label>
+      <input type="url" id="supabaseUrl" placeholder="https://xxxx.supabase.co" />
+
+      <label for="anonKey">Supabase Anon/Publishable Key</label>
+      <input type="password" id="anonKey" placeholder="eyJhbGciOi..." />
+
+      <label for="submitToken">Submit Access Token (if SUBMIT_TOKEN is set)</label>
+      <input type="password" id="submitToken" placeholder="optional" />
+    </fieldset>
+  </details>
+
+  <form id="submitForm">
+    <label for="headline">Headline</label>
+    <input type="text" id="headline" required />
+
+    <label for="body">Article Body (Tamil)</label>
+    <textarea id="body" required></textarea>
+
+    <label for="media">Reference images (optional, one per slide, in order)</label>
+    <input type="file" id="media" accept="image/*" multiple />
+    <div class="file-list" id="fileList"></div>
+
+    <button type="submit">Submit</button>
+  </form>
+
+  <div id="status"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const SETTINGS_KEYS = ["supabaseUrl", "anonKey", "submitToken"];
+
+    for (const key of SETTINGS_KEYS) {
+      $(key).value = localStorage.getItem(key) ?? "";
+    }
+
+    $("media").addEventListener("change", () => {
+      const files = [...$("media").files];
+      $("fileList").textContent = files.map((f) => f.name).join(", ");
+    });
+
+    async function uploadFile(supabaseUrl, anonKey, file, path) {
+      const response = await fetch(
+        `${supabaseUrl}/storage/v1/object/source-uploads/${path}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${anonKey}`,
+            apikey: anonKey,
+            "Content-Type": file.type,
+            "x-upsert": "true",
+          },
+          body: file,
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`Upload failed for ${file.name}: ${await response.text()}`);
+      }
+      return `${supabaseUrl}/storage/v1/object/public/source-uploads/${path}`;
+    }
+
+    $("submitForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const statusEl = $("status");
+      statusEl.textContent = "";
+
+      const supabaseUrl = $("supabaseUrl").value.replace(/\/$/, "");
+      const anonKey = $("anonKey").value;
+      const submitToken = $("submitToken").value;
+      for (const key of SETTINGS_KEYS) {
+        localStorage.setItem(key, $(key).value);
+      }
+
+      if (!supabaseUrl || !anonKey) {
+        statusEl.textContent = "Set the Supabase URL and anon key first.";
+        return;
+      }
+
+      try {
+        statusEl.textContent = "Uploading reference images...";
+        const files = [...$("media").files];
+        const jobFolder = crypto.randomUUID();
+        const source_media_urls = [];
+        for (let i = 0; i < files.length; i++) {
+          const ext = files[i].name.split(".").pop();
+          const path = `${jobFolder}/slide-${i + 1}.${ext}`;
+          source_media_urls.push(await uploadFile(supabaseUrl, anonKey, files[i], path));
+        }
+
+        statusEl.textContent = "Submitting article...";
+        const response = await fetch(`${supabaseUrl}/functions/v1/submit-article`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${anonKey}`,
+            ...(submitToken ? { "x-submit-token": submitToken } : {}),
+          },
+          body: JSON.stringify({
+            headline: $("headline").value,
+            body: $("body").value,
+            source_media_urls,
+          }),
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error ?? "Submission failed");
+
+        statusEl.textContent = `Submitted. job_id = ${result.job.id}\nstatus = ${result.job.status}`;
+        $("submitForm").reset();
+        $("fileList").textContent = "";
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

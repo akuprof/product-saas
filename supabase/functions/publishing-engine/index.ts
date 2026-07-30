@@ -266,20 +266,6 @@ async function publishTelegram(
   };
 }
 
-async function notifyCms(articleId: string, results: PlatformResult[]) {
-  const webhookUrl = Deno.env.get("CMS_UPDATE_WEBHOOK_URL");
-  if (!webhookUrl) return;
-
-  await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      article_id: articleId,
-      publishing_results: results,
-    }),
-  }).catch((err) => console.error("CMS notify failed:", err));
-}
-
 async function attempt(
   supabase: SupabaseClient,
   job_id: string,
@@ -396,8 +382,6 @@ Deno.serve(async (req) => {
       "telegram",
     ),
   ]);
-
-  await notifyCms(job.article_id as string, results);
 
   const anySucceeded = results.some((result) => result.status === "success");
   await supabase
